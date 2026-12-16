@@ -6,7 +6,7 @@
 DeepSeek Harness × OneBot 11 QQ 接入插件 —— 既是随叫随到的专业助手，也是懂梗斗图、能学黑话、主动冒泡的灵魂群友。让 DSH Agent 在 QQ 群聊 / 私聊中开箱即用。
 
 > [!NOTE]
-> 本仓库是 `dsh-jingjingbot`（版本 `0.3.6-w.1`），`dsh-napcat-bridge` 的个人魔改版，fork 自上游 [`Jiangsubei/dsh-napcat-bridge`](https://github.com/Jiangsubei/dsh-napcat-bridge)。未发布到 npm。
+> 本仓库是 `dsh-jingjingbot`（版本 `0.3.6-w.2`），`dsh-napcat-bridge` 的个人魔改版，fork 自上游 [`Jiangsubei/dsh-napcat-bridge`](https://github.com/Jiangsubei/dsh-napcat-bridge)。未发布到 npm。
 
 > [!IMPORTANT]
 > **上游状态：停止开发新功能（2026-11-12）**

@@ -116,7 +116,7 @@ export function registerFacesRoutes(options) {
                 }
             }
             catch (err) {
-                sendJson(res, 500, { ok: false, error: err?.message || '上传表情包异常' });
+                sendJson(res, err?.statusCode || 500, { ok: false, error: err?.message || '上传表情包异常' });
             }
             return;
         }
@@ -160,7 +160,7 @@ export function registerFacesRoutes(options) {
             });
         }
         catch (err) {
-            sendJson(res, 500, { ok: false, error: err?.message || '编辑表情失败' });
+            sendJson(res, err?.statusCode || 500, { ok: false, error: err?.message || '编辑表情失败' });
         }
     };
     /**
@@ -186,7 +186,7 @@ export function registerFacesRoutes(options) {
             sendJson(res, 200, { ok: success });
         }
         catch (err) {
-            sendJson(res, 500, { ok: false, error: err?.message || '删除表情失败' });
+            sendJson(res, err?.statusCode || 500, { ok: false, error: err?.message || '删除表情失败' });
         }
     };
     /**

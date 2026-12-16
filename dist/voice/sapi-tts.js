@@ -29,12 +29,14 @@ export async function synthesizeWav(text, options = {}) {
     catch { }
     const file = path.join(tmpDir, `voice-${Date.now()}-${Math.floor(Math.random() * 1e6)}.wav`);
     const b64 = Buffer.from(String(text), 'utf8').toString('base64');
+    const fileB64 = Buffer.from(file, 'utf8').toString('base64');
+    const voiceB64 = Buffer.from(voiceName, 'utf8').toString('base64');
     const script = [
         'Add-Type -AssemblyName System.Speech',
         '$s = New-Object System.Speech.Synthesis.SpeechSynthesizer',
-        `$s.SelectVoice("${voiceName.replace(/"/g, '')}")`,
+        `$s.SelectVoice([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${voiceB64}")))`,
         `$s.Rate = ${rate}`,
-        `$s.SetOutputToWaveFile("${file.replace(/\\/g, '\\\\')}")`,
+        `$s.SetOutputToWaveFile([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${fileB64}")))`,
         `$s.Speak([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("${b64}")))`,
         '$s.Dispose()',
     ].join('\r\n');

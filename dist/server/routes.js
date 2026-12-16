@@ -59,26 +59,47 @@ export function sendJson(res, status, data) {
     });
     res.end(payload);
 }
-export function parseJsonBody(req) {
+export const MAX_JSON_BODY_BYTES = 1024 * 1024;
+export function parseJsonBody(req, maxBytes = MAX_JSON_BODY_BYTES) {
     return new Promise((resolve, reject) => {
         const chunks = [];
+        let size = 0;
+        let settled = false;
+        const fail = (err) => {
+            if (settled)
+                return;
+            settled = true;
+            reject(err);
+        };
         req.on('data', (chunk) => {
-            chunks.push(chunk);
+            if (settled)
+                return;
+            const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            size += buf.length;
+            if (size > maxBytes) {
+                const err = new Error(`请求体过大（上限 ${maxBytes} 字节）`);
+                err.code = 'BODY_TOO_LARGE';
+                err.statusCode = 413;
+                fail(err);
+                return;
+            }
+            chunks.push(buf);
         });
         req.on('end', () => {
+            if (settled)
+                return;
             try {
                 const text = Buffer.concat(chunks).toString('utf-8');
-                if (!text.trim()) {
-                    resolve({});
-                    return;
-                }
-                resolve(JSON.parse(text));
+                const parsed = text.trim() ? JSON.parse(text) : {};
+                settled = true;
+                resolve(parsed);
             }
             catch (err) {
-                reject(err);
+                fail(err);
             }
         });
-        req.on('error', reject);
+        req.on('aborted', () => fail(new Error('请求在读取完成前中断')));
+        req.on('error', fail);
     });
 }
 /**
@@ -213,7 +234,7 @@ export function registerConfigRoute(ctx, currentConfigGetter, queueReconcile) {
                 });
             }
             catch (err) {
-                sendJson(res, 500, { ok: false, error: err?.message || 'Failed to update config' });
+                sendJson(res, err?.statusCode || 500, { ok: false, error: err?.message || 'Failed to update config' });
             }
             return;
         }

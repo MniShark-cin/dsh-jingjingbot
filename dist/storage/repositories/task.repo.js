@@ -72,6 +72,13 @@ export class TaskRepository {
         const db = this.getDb();
         const sets = ['updated_at = ?'];
         const values = [Date.now()];
+        if (updates.status !== undefined) {
+            if (!['pending', 'completed', 'cancelled', 'failed'].includes(updates.status)) {
+                throw new Error(`不支持的定时任务状态: ${updates.status}`);
+            }
+            sets.push('status = ?');
+            values.push(updates.status);
+        }
         if (updates.prompt !== undefined) {
             sets.push('prompt = ?');
             values.push(updates.prompt);

@@ -61,7 +61,12 @@ export class TaskScheduler {
         }
         // 60秒巡检兜底，防止系统休眠或进程时钟漂移
         this.sweepTimer = setInterval(() => {
-            this.sweepDueTasks();
+            try {
+                this.sweepDueTasks();
+            }
+            catch (err) {
+                this.logger?.error?.('[TaskScheduler] 巡检定时任务失败:', err);
+            }
         }, 60 * 1000);
     }
     sweepDueTasks() {
@@ -87,10 +92,23 @@ export class TaskScheduler {
      * 计算周期任务的下一次触发时间戳
      */
     computeNextRunAt(rule, fromTimestamp = Date.now()) {
+        if (!rule || typeof rule !== 'object')
+            throw new Error('周期任务缺少有效的重复规则');
         const timeOfDay = rule.time_of_day || '09:00';
-        const [hhStr, mmStr] = timeOfDay.split(':');
-        const targetHour = Number(hhStr) || 0;
-        const targetMinute = Number(mmStr) || 0;
+        const timeMatch = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(timeOfDay));
+        if (!timeMatch)
+            throw new Error(`周期任务时间格式无效: ${timeOfDay}`);
+        const targetHour = Number(timeMatch[1]);
+        const targetMinute = Number(timeMatch[2]);
+        if (!['daily', 'weekdays', 'weekends', 'custom'].includes(rule.frequency))
+            throw new Error(`不支持的周期频率: ${rule.frequency}`);
+        let selectedDays = null;
+        if (rule.frequency === 'custom') {
+            const days = rule.days_of_week;
+            if (!Array.isArray(days) || days.length === 0 || !days.every((d) => Number.isInteger(d) && d >= 1 && d <= 7))
+                throw new Error('自定义周期需要至少一个 1 到 7 的有效星期');
+            selectedDays = new Set(days);
+        }
         const baseDate = new Date(fromTimestamp);
         // 探查未来最多 14 天
         for (let dayOffset = 0; dayOffset <= 14; dayOffset++) {
@@ -114,14 +132,11 @@ export class TaskScheduler {
                     return candidateTime;
                 }
             }
-            else if (rule.frequency === 'custom') {
-                if (Array.isArray(rule.days_of_week) && rule.days_of_week.includes(isoDayOfWeek)) {
-                    return candidateTime;
-                }
+            else if (rule.frequency === 'custom' && selectedDays.has(isoDayOfWeek)) {
+                return candidateTime;
             }
         }
-        // 兜底回退：次日同一时间
-        return fromTimestamp + 86400 * 1000;
+        throw new Error('周期任务规则无法匹配未来的执行时间');
     }
     /**
      * 校验任务时间与夜间免打扰 Fail-Fast
@@ -322,17 +337,24 @@ export class TaskScheduler {
             // 超长延迟分段挂载：先挂满最大安全延迟，到期后自动重新获取并进入下一段 armTimer
             const timer = setTimeout(() => {
                 this.timers.delete(task.id);
-                const latest = this.db.getScheduledTask(task.id);
-                if (latest && latest.status === 'pending') {
-                    this.armTimer(latest);
+                try {
+                    const latest = this.db.getScheduledTask(task.id);
+                    if (latest && latest.status === 'pending') {
+                        this.armTimer(latest);
+                    }
+                }
+                catch (err) {
+                    this.logger?.error?.(`[TaskScheduler] 重新挂载超长任务 ${task.id} 失败:`, err);
                 }
             }, MAX_SAFE_TIMEOUT_MS);
             this.timers.set(task.id, timer);
             return;
         }
-        const timer = setTimeout(async () => {
+        const timer = setTimeout(() => {
             this.timers.delete(task.id);
-            await this.triggerTask(task.id);
+            void this.triggerTask(task.id).catch((err) => {
+                this.logger?.error?.(`[TaskScheduler] 定时任务 ${task.id} 调度异常:`, err);
+            });
         }, delay);
         this.timers.set(task.id, timer);
     }
@@ -379,6 +401,9 @@ export class TaskScheduler {
                 };
                 await this.dispatchWakeup(payload);
             }
+            else {
+                throw new Error('没有可用的定时任务派发器');
+            }
             if (task.type === 'once') {
                 this.db.completeScheduledTask(task.id);
             }
@@ -391,6 +416,34 @@ export class TaskScheduler {
         }
         catch (err) {
             this.logger?.warn?.(`[TaskScheduler] 触发定时任务 ${taskId} 失败:`, err);
+            this.handleTriggerFailure(task, err);
+        }
+    }
+    /**
+     * 派发失败后收敛任务状态，避免 pending 任务被巡检反复重试。
+     * 单次任务标记 failed；周期任务跳过本次，推进到下一个计划时间。
+     */
+    handleTriggerFailure(task, err) {
+        try {
+            if (task.type === 'recurring' && task.recurring_rule) {
+                let nextRun;
+                try {
+                    nextRun = this.computeNextRunAt(task.recurring_rule, Date.now());
+                }
+                catch (ruleErr) {
+                    this.logger?.error?.(`[TaskScheduler] 任务 ${task.id} 的周期规则无效，已标记失败:`, ruleErr);
+                }
+                if (nextRun !== undefined) {
+                    this.db.completeScheduledTask(task.id, nextRun);
+                    task.next_run_at = nextRun;
+                    this.armTimer(task);
+                    return;
+                }
+            }
+            this.db.updateScheduledTask(task.id, { status: 'failed' });
+        }
+        catch (recoveryErr) {
+            this.logger?.error?.(`[TaskScheduler] 任务 ${task.id} 失败后落盘状态失败:`, recoveryErr);
         }
     }
     /**

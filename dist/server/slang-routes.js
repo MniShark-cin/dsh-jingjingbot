@@ -69,7 +69,7 @@ export function registerSlangRoutes(options) {
                 });
             }
             catch (err) {
-                sendJson(res, 400, { ok: false, error: err?.message || '添加词条失败' });
+                sendJson(res, err?.statusCode || 400, { ok: false, error: err?.message || '添加词条失败' });
             }
             return;
         }
@@ -118,7 +118,7 @@ export function registerSlangRoutes(options) {
             }
         }
         catch (err) {
-            sendJson(res, 500, { ok: false, error: err?.message || '服务器内部错误' });
+            sendJson(res, err?.statusCode || 500, { ok: false, error: err?.message || '服务器内部错误' });
         }
     };
     // 3. POST /plugins/dsh-jingjingbot/slang/delete
@@ -152,7 +152,7 @@ export function registerSlangRoutes(options) {
             });
         }
         catch (err) {
-            sendJson(res, 500, { ok: false, error: err?.message || '删除黑话失败' });
+            sendJson(res, err?.statusCode || 500, { ok: false, error: err?.message || '删除黑话失败' });
         }
     };
     const doRegister = (server) => {

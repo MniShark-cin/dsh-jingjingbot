@@ -3,6 +3,7 @@
  * 作为 OneBot 11 反向 WebSocket 服务端，处理 NapCat 客户端连接、Token 鉴权、事件分发与 API Action 调用。
  */
 import { WebSocketServer, WebSocket } from 'ws';
+import { createHash, timingSafeEqual } from 'node:crypto';
 const OUTBOUND_SEND_ACTIONS = new Set(['send_group_msg', 'send_private_msg', 'send_msg']);
 export class NapCatGatewayServer {
     options;
@@ -78,7 +79,10 @@ export class NapCatGatewayServer {
             }
             catch { }
         }
-        return token === expectedToken;
+        // 先摘要再恒时比较，避免普通字符串比较的短路时序差异。
+        const actualDigest = createHash('sha256').update(token).digest();
+        const expectedDigest = createHash('sha256').update(expectedToken).digest();
+        return timingSafeEqual(actualDigest, expectedDigest);
     }
     async start() {
         if (this.wss)
