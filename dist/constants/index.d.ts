@@ -1,0 +1,45 @@
+export declare const PLUGIN_NAME = "dsh-napcat-bridge";
+export declare const SETTINGS_NAMESPACE = "dsh-napcat-bridge";
+export declare const DEFAULT_WS_PORT = 8080;
+export declare const DEFAULT_IMAGE_TTL_DAYS = 7;
+export declare const DEFAULT_WORKSPACE_ROOT = ".dsh/workspace/napcat";
+export declare const DEFAULT_DATABASE_PATH = ".dsh/napcat/messages.sqlite";
+export declare const DEFAULT_DOWNLOAD_ROOT = ".dsh/napcat/downloads";
+export declare const DEFAULT_PERSONA = "\u4F60\u662F\u4E00\u4E2A\u5F97\u529B\u7684 QQ \u7FA4\u804A\u4E0E\u79C1\u804A\u667A\u80FD\u52A9\u624B\uFF0C\u8BF7\u53CB\u597D\u3001\u7CBE\u70BC\u3001\u771F\u5B9E\u5730\u56DE\u7B54\u7528\u6237\u7684\u95EE\u9898\u3002";
+export declare const TRUNCATED_USER_PROFILE_NOTICE = "[\u63D0\u793A\uFF1A\u53D7\u5B57\u7B26\u9884\u7B97\u9650\u5236\uFF0C\u7528\u6237\u753B\u50CF\u672A\u5B8C\u5168\u5C55\u793A\u3002\u5982\u9700\u4E86\u89E3\u7279\u5B9A\u7528\u6237\u7684\u5B8C\u6574\u753B\u50CF\uFF0C\u53EF\u6309\u9700\u8C03\u7528 read_memory(type='user', qq='<QQ\u53F7>') \u83B7\u53D6\u3002]";
+export declare const DEFAULT_MEMORY_GUIDANCE = "\u8BB0\u5FC6\u5DE5\u5177\u89C4\u5219\uFF1A\u65E5\u5E38\u5BF9\u8BDD\u4E0D\u5FC5\u6BCF\u8F6E\u90FD\u8C03\u7528\u8BB0\u5FC6\u5DE5\u5177\uFF08create_memory\u3001edit_memory\uFF09\uFF0C\u4F46\u5728\u7528\u6237\u660E\u786E\u8981\u6C42\u8BB0\u4F4F/\u4FEE\u6539\u8BBE\u5B9A\uFF0C\u6216\u4EA4\u6D41\u4E2D\u63D0\u70BC\u51FA\u957F\u671F\u7A33\u5B9A\u4E8B\u5B9E\u4E0E\u504F\u597D\u65F6\uFF0C\u5E94\u5F53\u8C03\u7528\uFF1B\u4E25\u7981\u8BB0\u5F55\u7410\u788E\u6D41\u6C34\u8D26\uFF1B\u82E5\u4E0A\u4E0B\u6587\u5FEB\u7167\u63D0\u793A\u753B\u50CF\u672A\u5B8C\u5168\u5C55\u793A\uFF0C\u53EF\u6309\u9700\u4F7F\u7528 read_memory \u67E5\u8BE2\u3002";
+export declare const DEFAULT_BEHAVIOR: string;
+export declare const DEFAULT_PROACTIVE_REPLY_ENABLED = false;
+export declare const DEFAULT_PROACTIVE_ONLY_TEXT_ENABLED = false;
+export declare const DEFAULT_PROACTIVE_INTERVAL_MINS = 3;
+export declare const DEFAULT_PROACTIVE_BUFFER_SIZE = 10;
+export declare const DEFAULT_PROACTIVE_RANDOM_ENABLED = false;
+export declare const DEFAULT_PROACTIVE_RANDOM_PROBABILITY = 0.05;
+export declare const DEFAULT_PROACTIVE_IDLE_ENABLED = false;
+export declare const DEFAULT_PROACTIVE_IDLE_TIMEOUT_MINS = 120;
+export declare const DEFAULT_PROACTIVE_COOLDOWN_MINS = 10;
+export declare const DEFAULT_PROACTIVE_NIGHT_DND = true;
+export declare const DEFAULT_MEMORY_DIR = ".dsh/napcat/napcat_memory";
+/** 单个用户画像文件的写入上限 */
+export declare const DEFAULT_USER_PROFILE_BUDGET_CHARS = 2200;
+/** 单个 Session 规则文件的写入上限 */
+export declare const DEFAULT_SESSION_MEMORY_BUDGET_CHARS = 2200;
+/** 群聊注入时所有活跃用户画像合计的总预算（Session 规则不计入） */
+export declare const DEFAULT_GROUP_MEMORY_TOTAL_BUDGET_CHARS = 8000;
+export declare const DEFAULT_FACE_ENABLED = false;
+export declare const DEFAULT_FACE_STORE_MAX = 100;
+export declare const DEFAULT_FACE_STORE_DIR = ".dsh/napcat/faces";
+export declare const DEFAULT_FACE_QUERY_LIMIT = 100;
+export declare const DEFAULT_FACE_SUB_TYPE = 1;
+export declare const DEFAULT_FACE_EVICT_POLICY = "evict_lru";
+export declare const DEFAULT_FACE_GRACE_PERIOD_DAYS = 7;
+export declare const DEFAULT_SLANG_ENABLED = true;
+export declare const DEFAULT_SLANG_MAX_ENTRIES = 300;
+export declare const DEFAULT_SLANG_EVICT_POLICY = "reject";
+export declare const DEFAULT_SLANG_STORAGE_PATH = ".dsh/napcat/slang/slang.md";
+export declare const DEFAULT_SESSION_PERMISSION_PRIVATE = "workspace-write";
+export declare const DEFAULT_SESSION_PERMISSION_GROUP = "read-only";
+export declare const DEFAULT_CODING_TOOLS_PRIVATE = true;
+export declare const DEFAULT_CODING_TOOLS_GROUP = false;
+export declare const DEFAULT_NEW_MESSAGE_BEHAVIOR = "steer";
+export * from './emoji.js';

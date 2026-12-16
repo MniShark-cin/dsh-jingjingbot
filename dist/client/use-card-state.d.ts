@@ -1,0 +1,27 @@
+import { NapCatFormModel } from './model.js';
+import type { BridgePluginConfig } from '../types/index.js';
+import type { CardProps, SettingsTabId } from './types.js';
+export declare function useCardState(props: CardProps, fallbackBaseDefaults: Partial<BridgePluginConfig>): {
+    expanded: boolean;
+    setExpanded: (exp: boolean) => void;
+    activeTab: SettingsTabId;
+    handleTabClick: (tabId: SettingsTabId) => void;
+    model: NapCatFormModel;
+    draft: Partial<BridgePluginConfig>;
+    saving: boolean;
+    errorMessage: string | null;
+    updateError: (msg: string | null) => void;
+    adminsInput: string;
+    aliasesInput: string;
+    isDirty: boolean;
+    blocked: boolean;
+    hasSecret: boolean;
+    remoteLoading: boolean;
+    remoteLoadError: string | null;
+    handleFieldChange: (key: keyof BridgePluginConfig, val: any) => void;
+    handleAdminsChange: (raw: string) => void;
+    handleAliasesChange: (raw: string) => void;
+    handleResetField: (key: keyof BridgePluginConfig) => void;
+    handleDiscard: () => void;
+    handleSave: () => Promise<void>;
+};
