@@ -33,6 +33,7 @@ import { isSlashCommand, handleSlashCommand } from './commands/index.js';
 import { setupSnapshotHub } from './prompt/snapshot.js';
 import { createFollowUpStore, registerFollowUpProvider } from './gateway/follow-up.js';
 import { registerLifeProvider } from './life.js';
+import { createPersonaEvolution } from './evolution/index.js';
 import { startDailyHandoff } from './handoff.js';
 import { setupMemoryService } from './memory/index.js';
 import { getRuntimePresetDefinition, QQ_PRESET_ID } from './constants/preset.js';
@@ -336,6 +337,8 @@ export function apply(ctx, config = {}) {
     // 4. 注册 Agent 工具集与 7 天 TTL 定时清理任务
     // 惦记着的事（follow_up 用）
     const followUpStore = createFollowUpStore({ dshHome, logger });
+    // 人格进化：关系记忆 / 主动关心 / 群友印象 / 观点 / 纠错 / 对话导演 / 共同历史 / 模式
+    const personaEvolution = createPersonaEvolution({ dshHome, db, getConfig: currentConfig, logger });
     // 群消息密度闸（只对白名单群生效）
     const groupGate = createGroupGate({ dshHome, logger });
     // 游戏内聊天桥：常驻旁听面板控制台，游戏里有人叫她就把聊天端给她
@@ -359,6 +362,7 @@ export function apply(ctx, config = {}) {
         config: currentConfig,
         sessionManager,
         followUpStore,
+        evolution: personaEvolution.service,
         mcChat,
         speakerHintGetter: (peer) => currentSpeakers.get(peer),
         inboundMsgIdGetter: (peer) => {
@@ -424,6 +428,11 @@ export function apply(ctx, config = {}) {
         store: followUpStore,
         getEnabled: () => currentConfig().follow_up_enabled !== false,
         logger,
+    });
+    // 6.2 人格进化：此刻的模式 / 倾向 / 气氛 / 关系记忆 / 群友印象 / 观点 / 纠错 / 生活线 / 共同历史 / 可关心的事
+    personaEvolution.registerSnapshot(snapshotManager, {
+        getSpeaker: (peer) => currentSpeakers.get(peer),
+        getMessages: (peer) => proactiveManager.getWindowMessages(peer),
     });
     // 5.1 构造 NapCat 专属工具提供者 (供 dsh-napcat-bridge/tools 插件与 qq-session 预设挂载)
     const napcatBridgeTools = {
@@ -592,6 +601,20 @@ export function apply(ctx, config = {}) {
                 ? event.time * 1000
                 : event.time
             : Date.now();
+        // 人格进化：记下群友的名字变化（首次只登记），供「变化 / 可关心的事」使用
+        try {
+            if (!isSelfMsg && fromUser && fromUser !== '10000' && senderName && personaEvolution) {
+                personaEvolution.service.observeInbound({
+                    peer,
+                    qq: fromUser,
+                    name: senderName,
+                    now: timestamp,
+                });
+            }
+        }
+        catch (err) {
+            logger.warn?.('[Evolution] 入站观察失败（忽略）:', err instanceof Error ? err.message : err);
+        }
         let primaryLocalPath = null;
         let primaryFingerprint = null;
         const imageSegs = [];
@@ -1550,6 +1573,7 @@ export function apply(ctx, config = {}) {
         unregisterTools();
         waitRegistry.clear();
         memoryService.dispose();
+        personaEvolution.dispose();
         slangService?.dispose?.();
         proactiveManager.dispose();
         taskScheduler.dispose();

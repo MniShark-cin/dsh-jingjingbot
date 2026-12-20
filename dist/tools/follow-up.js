@@ -75,7 +75,8 @@ export function createFollowUpTool(options = {}) {
                     return [{ type: 'text', text: `没成：${v?.error || '未知错误'}` }];
                 }
                 if (v.action === 'add') {
-                    return [{ type: 'text', text: `记下了：${v.what}（${v.when} 之后提醒自己）` }];
+                    const warn = v.warn ? `\n（注意：${v.warn}）` : '';
+                    return [{ type: 'text', text: `记下了：${v.what}（${v.when} 之后提醒自己）${warn}` }];
                 }
                 if (v.action === 'done') {
                     return [{ type: 'text', text: v.what ? `划掉了：${v.what}` : '划掉了' }];
@@ -110,7 +111,7 @@ export function createFollowUpTool(options = {}) {
                     if (!what) {
                         return toLosslessJson({ ok: false, error: '要记什么？说一句' });
                     }
-                    const { dueAt, label } = parseDue(args?.due);
+                    const { dueAt, label, fallback } = parseDue(args?.due);
                     const item = store.add({
                         peer,
                         what,
@@ -124,6 +125,7 @@ export function createFollowUpTool(options = {}) {
                         what: item.what,
                         when: label,
                         due_at: dueAt,
+                        warn: fallback ? `没听懂「${String(args?.due ?? '').trim()}」这个时间，先按 3 小时后记的` : '',
                         reminder: `记在「你惦记着的事」里了（${label}之后就会冒出来）。不用现在跟人说你要回头问。`,
                     });
                 }

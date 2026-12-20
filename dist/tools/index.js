@@ -33,6 +33,7 @@ import { createGuideSearchTool } from './guide-search.js';
 import { createMcChatTool } from './mc-chat.js';
 import { createRecipeSearchTool } from './recipe-search.js';
 import { createGroupPollTool } from './group-poll.js';
+import { createEvolutionTools } from '../evolution/tools.js';
 export * from './resource/index.js';
 export * from './file-source.js';
 export * from './private-file.js';
@@ -188,6 +189,12 @@ export function registerAgentTools(ctx, options) {
         })));
         // 19. follow_up
         unregisters.push(tools.register(createFollowUpTool({ store: options.followUpStore, getConfig })));
+        // 19.1 人格进化：关系记忆 / 模式切换（whale_memory、whale_mode）
+        if (options.evolution) {
+            for (const def of createEvolutionTools(options.evolution)) {
+                unregisters.push(tools.register(def));
+            }
+        }
         // 20. send_voice
         unregisters.push(tools.register(createSendVoiceTool({ store: options.followUpStore })));
         // 21. sing / sing_fetch / sing_snippet / sing_engine

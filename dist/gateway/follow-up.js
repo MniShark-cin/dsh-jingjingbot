@@ -67,6 +67,30 @@ const RELATIVE_UNITS = {
 };
 
 /**
+ * 绝对时间按本地时区解析（老代码用 Date.parse：'2026-12-25' 是 UTC 午夜 = 北京 08:00，跟带时间的写法基准不一）。
+ * 支持 2026-12-25 / 2026/12/25 / 2026年12月25日 [10:00] / 2026-12-25T10:00。纯日期默认当天 10:00。
+ * 返回毫秒时间戳，认不出 / 日期溢出（2 月 30 日）→ null。
+ */
+function parseAbsoluteDue(text) {
+    if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?\s*(?:Z|[+-]\d{2}:?\d{2})$/i.test(text)) {
+        const ts = Date.parse(text.replace(' ', 'T'));
+        return Number.isNaN(ts) ? null : ts;
+    }
+    const m = text.match(/^(\d{4})\s*[-/年]\s*(\d{1,2})\s*[-/月]\s*(\d{1,2})\s*日?(?:[\sT]+(\d{1,2})\s*(?:[:：时点]\s*(\d{0,2})\s*分?)?(?:\s*[:：]\s*(\d{0,2}))?)?$/);
+    if (!m) return null;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    const hh = m[4] === undefined ? 10 : Number(m[4]);
+    const mi = m[5] === undefined || m[5] === '' ? 0 : Number(m[5]);
+    const ss = m[6] === undefined || m[6] === '' ? 0 : Number(m[6]);
+    if (hh > 23 || mi > 59 || ss > 59) return null;
+    const dt = new Date(y, mo - 1, d, hh, mi, ss, 0);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || dt.getHours() !== hh || dt.getMinutes() !== mi) return null;
+    return dt.getTime();
+}
+
+/**
  * 解析"什么时候该问"。认不出来就退回 3 小时后，绝不抛错。
  * 允许：30m / 2h / 3d / 一会儿 / 今晚 / 明天 / 后天 / 过两天 / 2026-11-29 10:00
  */
@@ -118,11 +142,16 @@ export function parseDue(input, now = Date.now()) {
         default:
             break;
     }
-    const parsed = Date.parse(text);
-    if (!Number.isNaN(parsed) && parsed > now) {
-        return { dueAt: parsed, label: shortTime(parsed) };
+    const absolute = parseAbsoluteDue(text);
+    if (absolute !== null) {
+        if (absolute > now) {
+            return { dueAt: absolute, label: shortTime(absolute) };
+        }
+        // 给的时间已经过了：还是按默认 3 小时后，但带 fallback 标记让调用方说清楚
+        return { dueAt: now + 3 * 3600 * 1000, label: '3 小时后', fallback: true };
     }
-    return { dueAt: now + 3 * 3600 * 1000, label: '3 小时后' };
+    // 认不出来：退回 3 小时后，并带 fallback 标记（别静默当成设对了）
+    return { dueAt: now + 3 * 3600 * 1000, label: '3 小时后', fallback: true };
 }
 
 export class FollowUpStore {

@@ -6,7 +6,7 @@
 DeepSeek Harness × OneBot 11 QQ 接入插件 —— 既是随叫随到的专业助手，也是懂梗斗图、能学黑话、主动冒泡的灵魂群友。让 DSH Agent 在 QQ 群聊 / 私聊中开箱即用。
 
 > [!NOTE]
-> 本仓库是 `dsh-jingjingbot`（版本 `0.3.6-w.2`），`dsh-napcat-bridge` 的个人魔改版，fork 自上游 [`Jiangsubei/dsh-napcat-bridge`](https://github.com/Jiangsubei/dsh-napcat-bridge)。未发布到 npm。
+> 本仓库是 `dsh-jingjingbot`（版本 `0.4.0-w.2`），`dsh-napcat-bridge` 的个人魔改版，fork 自上游 [`Jiangsubei/dsh-napcat-bridge`](https://github.com/Jiangsubei/dsh-napcat-bridge)。未发布到 npm。
 
 > [!IMPORTANT]
 > **上游状态：停止开发新功能（2026-11-12）**
@@ -34,6 +34,7 @@ DeepSeek Harness × OneBot 11 QQ 接入插件 —— 既是随叫随到的专业
 - **QQ 空间动态互动生态**：开箱支持浏览好友动态流（`read_qzone_feeds`，支持游标分页与断点续读）、图文动态发布（`publish_qzone_feed`，内置 60 秒防风控冷却）、说说评论互动（`comment_qzone_feed`，结合用户画像精准回复）与自主删说说（`delete_qzone_feed`）。
 - **统一系统事件中枢（`SystemEventHub`）**：收敛定时任务唤醒、加好友附言、戳一戳、内部协同回执等后台事件流，以统一规范标头注入大模型上下文，彻底杜绝系统事件被误当作普通聊天回复导致的幻觉。
 - **两层记忆体系**：群聊会话记忆 + 用户跨群互通画像，Markdown 文件存储，提供 `read_memory`、`create_memory`、`edit_memory` 三大工具；写入侧按“用户画像 / Session 规则 / 群聊画像总预算”三个独立字符预算硬拒绝超限落盘，注入侧保持文件内容原子；彻底摒弃独立后台回顾 Agent。
+- **人格进化（v0.4.0）**：关系记忆层（事实/关系/事件/承诺/变化/观点/共同历史/纠错/群内梗）、有依据的主动关心与按人主动程度（提及/偶尔关心/主动发起）、群内角色关系图、情绪温度、自己的生活线、对话导演、鲸鲸模式；`whale_memory` + `whale_mode` 两个工具，一条 `napcat:evolution` 快照注入。详见下方「人格进化」。
 - **表情包管理体系**：受 `face_enabled` 配置门控，提供查表情（`list_faces`）、发表情（`send_face`）、收录好图（`collect_face`）与库容维护/LRU 淘汰（`manage_faces`）闭环工具链；另有群聊 `react_message` 贴表情轻量表态。
 - **串行发送与多媒体交互**：单对端串行出站队列，避免并发乱序；支持私聊文件入站自动落盘、群共享文件索引查询（`list_group_files`）、动态资源拉取（`fetch_chat_resource`）与合并转发展开（`expand_forward_message`）。
 - **黑话学习系统**：基于 SQLite 存储的群聊黑话词库，提供 `query_slang`、`record_slang`、`manage_slang` 工具闭环，动态提示词注入 L1 索引，支持 LRU 淘汰冷门词条。
@@ -43,6 +44,20 @@ DeepSeek Harness × OneBot 11 QQ 接入插件 —— 既是随叫随到的专业
 - **纯两字中文斜杠命令**：`/状态`、`/模型`、`/权限`、`/思考`、`/会话`、`/新建`、`/用量`、`/压缩`、`/停止`、`/帮助`，内置严格的管理员白名单权限隔离与 per-session 状态管理。支持一键整理并压缩会话历史，即时释放上下文空间。
 - **发言黑名单与权限安全防线**：支持私聊与群聊发言黑名单（入库留存审计但永不唤醒与回复，管理员亦不豁免）；支持新建会话默认权限（私聊默认 `workspace-write`、群聊默认 `read-only`）及针对指定 QQ 号/群号的权限例外表；支持 Coding 工程工具组（bash/pwsh/read/write/edit）按私聊/群聊及例外表裁剪硬隔离（只读工具 `read_image` 与 `working_directory` 始终保留）。
 - **WebUI 设置面板**：通过 DSH Web UI 配置所有插件参数，7 大 Tab 分组（连接设置、人格与准则、回复配置、权限与安全、记忆、表情包、黑话学习），全部 40 项参数支持 volatile 动态热更新。
+
+## 🧠 人格进化（v0.4.0）
+
+让鲸鲸记住「谁是谁、一起经历过什么、谁最近变了、她自己怎么看、上次说错后来改对了」——不只是检索向量。
+
+- **状态**：每个 QQ 会话一份 JSON，落在 `<dshHome>/JINGJINGbot/evolution/peers/<peer>.json`。数组：`facts / relations / events / promises / changes / opinions / history / corrections / memes / care`，外加 `routine`、`members`（含旧名 aliases）、`levels`、`mode`。每类有上限与文本清洗（去控制符、尖括号换全角、截断）。
+- **注入**：`napcat:evolution` 快照通道（order 50，仅 QQ 会话），把「当前模式 / 这轮倾向 / 气氛 / 关系记忆 / 群友印象 / 观点 / 纠错 / 自己的生活线 / 共同历史 / 群内梗 / 可关心的事」合成「鲸鲸的此刻」，空节省略，内容压到约 1600 字；线索不是命令，不当闸门。
+- **工具**：
+  - `whale_memory`：`remember`（11 种 kind：fact/relation/event/promise/change/opinion/history/correction/meme/care/routine，可带 `about` / `due` / `care` / `quote` / `related_to`）、`recall`、`resolve`、`routine_done`。
+  - `whale_mode`：`show / set / level / levels`。`set` 换状态（`auto / normal / steward / night / humor / focus / celebrate`，默认 24 小时，`ttl_hours: 0` 一直有效）；`level` 给某个 QQ 设主动程度（`mention / care / initiate`，也认中文「提及 / 关心 / 主动」）。`set` 与 `level` 只有 `admins` 能调。
+- **自动推断**：`auto` 时按本地时间（23:00–08:00 → 夜间陪聊）、庆祝/技术求助/整理/起哄词与情绪温度自动选模式；`decideDirector` 用确定性规则给出 `answer / react / light / ask / company / close / wait / leave`。
+- **主动关心**：到期承诺、带 care 备注的条目、到点提醒、近 7 天变化、群里 3–14 天没冒泡的人（SQL 查消息库）；`mention` 等级会把对应的人从这些提示里静音（按 QQ、名字、旧名都能对上）。不新起定时器，借用现有 6 秒 tick / 潜水唤醒 / 快照通道。
+- **开关**：`evolution_enabled`（默认 `true`）。关掉后快照返回空串，两个工具也会拒绝执行。
+- **测试**：`node --test tests/evolution.test.mjs tests/evolution-tools.test.mjs`（Node 24，内置 `node:sqlite` 造内存库，不碰真实数据）。
 
 ---
 

@@ -57,6 +57,7 @@ export const BridgeConfigSchema = z.object({
     voice_sapi_voice: z.string().default('Microsoft Huihui Desktop').volatile(),
     voice_sapi_rate: z.number().default(0).volatile(),
     follow_up_enabled: z.boolean().default(true).volatile().description('惦记着的事（follow_up 工具）：到期后在下一次会话里提醒她（默认开）'),
+    evolution_enabled: z.boolean().default(true).volatile().description('人格进化（关系记忆/主动关心/群友印象/观点/情绪温度/纠错/对话导演/共同历史/模式）总开关 (默认开)'),
     typing_rhythm_enabled: z.boolean().default(true).volatile().description('打字节奏：发送前按字数等一小会儿 (默认开)'),
     typing_bubble_split: z.boolean().default(true).volatile().description('长消息按句末标点拆成 1~3 个气泡 (默认开)'),
     typing_rhythm_cps: z.number().default(5.5).volatile().description('打字速度（字/秒）'),
